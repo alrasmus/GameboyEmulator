@@ -1462,4 +1462,152 @@ public class CpuTests
 
         Assert.Equal(0x01, bus.ReadByte(0xC000));
     }
+    [Fact]
+    public void POPandPUSHBasicTest()
+    {
+        var (cpu, _, _) = CreateSystem(new byte[]
+        {
+        0x31, 0x00, 0xD0, // LD SP, 0xD000
+        0x01, 0x34, 0x12, // LD BC, 0x1234
+        0xC5,             // PUSH BC
+        0xD1              // POP DE
+        });
+
+        cpu.Step();
+        cpu.Step();
+        cpu.Step();
+        cpu.Step();
+
+        Assert.Equal(0x1234, cpu.DE);
+        Assert.Equal(0xD000, cpu.SP);
+    }
+    [Fact]
+    public void Loada16ABasicTest()
+    {
+        var (cpu, bus, _) = CreateSystem(new byte[]
+        {
+        0x3E, 0x42,       // LD A, 0x42
+        0xEA, 0x00, 0xC0  // LD (0xC000), A 
+        });
+
+        cpu.Step();
+        cpu.Step();
+
+        Assert.Equal(0x42, cpu.A);
+        Assert.Equal(0x42, bus.ReadByte(0xC000));
+    }
+    [Fact]
+    public void LoadAa16BasicTest()
+    {
+        var (cpu, _, _) = CreateSystem(new byte[]
+        {
+        0x21, 0x00, 0xC0, // LD HL, 0xC000
+        0x36, 0x42,       // LD (HL), 0x42
+        0xFA, 0x00, 0xC0  // LD A, (0xC000)
+        });
+
+        cpu.Step();
+        cpu.Step();
+        cpu.Step();
+
+        Assert.Equal(0x42, cpu.A);
+    }
+    [Fact]
+    public void Loada8ABasicTest()
+    {
+        var (cpu, bus, _) = CreateSystem(new byte[]
+        {
+        0x3E, 0x42,       // LD A, 0x42
+        0xE0, 0x00        // LD (0xFF00 + 0x00), A 
+        });
+
+        cpu.Step();
+        cpu.Step();
+
+        Assert.Equal(0x42, cpu.A);
+        Assert.Equal(0x42, bus.ReadByte(0xFF00));
+    }
+    [Fact]
+    public void LoadAa8BasicTest()
+    {
+        var (cpu, _, _) = CreateSystem(new byte[]
+        {
+        0x21, 0x00, 0xFF, // LD HL, 0xFF00
+        0x36, 0x42,       // LD (HL), 0x42
+        0xF0, 0x00        // LD A, (0xFF00 + 0x00)
+        });
+
+        cpu.Step();
+        cpu.Step();
+        cpu.Step();
+
+        Assert.Equal(0x42, cpu.A);
+    }
+    [Fact]
+    public void LoadCABasicTest()
+    {
+        var (cpu, bus, _) = CreateSystem(new byte[]
+        {
+        0x3E, 0x42,       // LD A, 0x42
+        0x0E, 0x10,       // LD C, 0x10
+        0xE2              // LD (0xFF00 + C), A 
+        });
+
+        cpu.Step();
+        cpu.Step();
+        cpu.Step();
+
+        Assert.Equal(0x42, cpu.A);
+        Assert.Equal(0x42, bus.ReadByte(0xFF10));
+    }
+    [Fact]
+    public void LoadACBasicTest()
+    {
+        var (cpu, _, _) = CreateSystem(new byte[]
+        {
+        0x21, 0x10, 0xFF, // LD HL, 0xFF10
+        0x36, 0x42,       // LD (HL), 0x42
+        0x0E, 0x10,       // LD C, 0x10
+        0xF2              // LD A, (0xFF00 + C)
+        });
+
+        cpu.Step();
+        cpu.Step();
+        cpu.Step();
+        cpu.Step();
+
+        Assert.Equal(0x42, cpu.A);
+    }
+    [Fact]
+    public void Loada16SPBasicTest()
+    {
+        var (cpu, bus, _) = CreateSystem(new byte[]
+        {
+        0x31, 0xEF, 0xCD, // LD SP, 0xCDEF
+        0x08, 0x00, 0xC0  // LD (0xC000), SP
+        });
+
+        cpu.Step();
+        cpu.Step();
+
+        Assert.Equal(0xCDEF, cpu.SP);
+        Assert.Equal(0xEF, bus.ReadByte(0xC000));
+        Assert.Equal(0xCD, bus.ReadByte(0xC001));
+    }
+    [Fact]
+    public void LoadSPHLBasicTest()
+    {
+        var (cpu, bus, _) = CreateSystem(new byte[]
+        {
+        0x31, 0xEF, 0xCD, // LD SP, 0xCDEF
+        0x21, 0x00, 0xC0, // LD HL, 0xC000
+        0xF9              // LD SP, HL
+        });
+
+        cpu.Step();
+        cpu.Step();
+        cpu.Step();
+
+        Assert.Equal(0xC000, cpu.SP);
+    }
 }

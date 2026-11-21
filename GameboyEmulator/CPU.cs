@@ -82,6 +82,15 @@ public class CPU
         PC++;
         return value;
     }
+    public ushort FetchWord()
+    {
+        // Fetches next two bytes from memory at current PC, combines them into a 16-bit word, and increments PC by 2
+        byte low = _bus.ReadByte(PC);
+        PC++;
+        byte high = _bus.ReadByte(PC);
+        PC++;
+        return (ushort)((high << 8) | low);
+    }
     private void ADD(byte value) // helper method for ADD opcodes
     {
         int result = A + value;
@@ -292,6 +301,12 @@ public class CPU
         _bus.WriteByte(SP, (byte)(value >> 8)); // write high byte
         SP--;
         _bus.WriteByte(SP, (byte)(value & 0xFF)); // write low byte
+    }
+    private void Loada16SP()
+    {
+        ushort address = FetchWord();
+        _bus.WriteByte(address, (byte)(SP & 0xFF)); // write low byte
+        _bus.WriteByte((ushort)(address + 1), (byte)(SP >> 8)); // write high byte
     } 
     public void Step()
     {
@@ -325,6 +340,9 @@ public class CPU
                 break;
             case 0x07: // RLCA (Rotate A left)
                 RLCA();
+                break;
+            case 0x08: // LD (a16), SP
+                Loada16SP();
                 break;
             case 0x09: // ADD HL, BC
                 ADDHL(BC);
@@ -893,8 +911,14 @@ public class CPU
             case 0xDE: // SBC d8
                 SBC(FetchByte());
                 break;
+            case 0xE0: // LDH (a8), A
+                _bus.WriteByte((ushort)(0xFF00 + FetchByte()), A);
+                break;
             case 0xE1: // POP HL
                 HL = POP();
+                break;
+            case 0xE2: // LD (C), A
+                _bus.WriteByte((ushort)(0xFF00 + C), A);
                 break;
             case 0xE5: // PUSH HL
                 PUSH(HL);
@@ -902,17 +926,32 @@ public class CPU
             case 0xE6: // AND d8
                 AND(FetchByte());
                 break;
+            case 0xEA: // LD (a16), A
+                _bus.WriteByte(FetchWord(), A);
+                break;
             case 0xEE: // XOR d8
                 XOR(FetchByte());
                 break;
+            case 0xF0: // LDH A, (a8)
+                A = _bus.ReadByte((ushort)(0xFF00 + FetchByte()));
+                break;
             case 0xF1: // POP AF
                 AF = POP();
+                break;
+            case 0xF2: // LD A, (C)
+                A = _bus.ReadByte((ushort)(0xFF00 + C));
                 break;
             case 0xF5: // PUSH AF
                 PUSH(AF);
                 break;
             case 0xF6: // OR d8
                 OR(FetchByte());
+                break;
+            case 0xF9: // LD SP, HL
+                SP = HL;
+                break;
+            case 0xFA: // LD A, (a16)
+                A = _bus.ReadByte(FetchWord());
                 break;
             case 0xFE: // CP d8
                 CP(FetchByte());
