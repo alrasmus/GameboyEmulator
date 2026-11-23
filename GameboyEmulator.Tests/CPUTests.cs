@@ -1648,4 +1648,16 @@ public class CpuTests
 
         Assert.Equal(0xC020, cpu.PC);
     }
+    [Fact]
+    public void RSTBasicTest()
+    {
+        var (cpu, _, _) = CreateSystem(new byte[]
+        {
+        0xC7, // RST 0 (because PC starts at 0xC000 at the moment, this will set PC to 0x0000)
+        });
+
+        cpu.Step();
+
+        Assert.Equal(0x0000, cpu.PC);
+    }
 }

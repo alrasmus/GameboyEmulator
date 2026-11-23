@@ -899,11 +899,19 @@ public class CPU
             case 0xC6: // ADD A, d8
                 ADD(FetchByte());
                 break;
+            case 0xC7: // RST 0
+                PUSH(PC);
+                PC = 0x00;
+                break;
             case 0xCB: // Prefix for extended opcodes, redirects to CB-prefixed instruction handler
                 ExecuteCB();
                 break;
             case 0xCE: // ADC A, d8
                 ADC(FetchByte());
+                break;
+            case 0xCF: // RST 1
+                PUSH(PC);
+                PC = 0x08;
                 break;
             case 0xD1: // POP DE
                 DE = POP();
@@ -914,8 +922,16 @@ public class CPU
             case 0xD6: // SUB d8
                 SUB(FetchByte());
                 break;
+            case 0xD7: // RST 2
+                PUSH(PC);
+                PC = 0x10;
+                break;
             case 0xDE: // SBC d8
                 SBC(FetchByte());
+                break;
+            case 0xDF: // RST 3
+                PUSH(PC);
+                PC = 0x18;
                 break;
             case 0xE0: // LDH (a8), A
                 _bus.WriteByte((ushort)(0xFF00 + FetchByte()), A);
@@ -932,6 +948,10 @@ public class CPU
             case 0xE6: // AND d8
                 AND(FetchByte());
                 break;
+            case 0xE7: // RST 4
+                PUSH(PC);
+                PC = 0x20;
+                break;
             case 0xE9: // JP HL
                 PC = HL;
                 break;
@@ -940,6 +960,10 @@ public class CPU
                 break;
             case 0xEE: // XOR d8
                 XOR(FetchByte());
+                break;
+            case 0xEF: // RST 5
+                PUSH(PC);
+                PC = 0x28;
                 break;
             case 0xF0: // LDH A, (a8)
                 A = _bus.ReadByte((ushort)(0xFF00 + FetchByte()));
@@ -956,6 +980,10 @@ public class CPU
             case 0xF6: // OR d8
                 OR(FetchByte());
                 break;
+            case 0xF7: // RST 6
+                PUSH(PC);
+                PC = 0x30;
+                break;
             case 0xF9: // LD SP, HL
                 SP = HL;
                 break;
@@ -964,6 +992,10 @@ public class CPU
                 break;
             case 0xFE: // CP d8
                 CP(FetchByte());
+                break;
+            case 0xFF: // RST 7
+                PUSH(PC);
+                PC = 0x38;
                 break;
             default:
                 throw new NotImplementedException($"Opcode 0x{instruction:X2} not implemented.");
