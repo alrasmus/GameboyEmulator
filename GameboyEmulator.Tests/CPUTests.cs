@@ -1610,4 +1610,42 @@ public class CpuTests
 
         Assert.Equal(0xC000, cpu.SP);
     }
+    [Fact]
+    public void JumpRelativeBasicTest()
+    {
+        var (cpu, _, _) = CreateSystem(new byte[]
+        {
+        0x18, 0x02, // JR +2
+        });
+
+        cpu.Step();
+
+        Assert.Equal(0xC004, cpu.PC);
+    }
+    [Fact]
+    public void JumpUnconditionalBasicTest()
+    {
+        var (cpu, _, _) = CreateSystem(new byte[]
+        {
+        0xC3, 0x20, 0xC0, // JP 0xC020
+        });
+
+        cpu.Step();
+
+        Assert.Equal(0xC020, cpu.PC);
+    }
+    [Fact]
+    public void JumpHLBasicTest()
+    {
+        var (cpu, _, _) = CreateSystem(new byte[]
+        {
+        0x21, 0x20, 0xC0, // LD HL, 0xC020
+        0xE9              // JP HL
+        });
+
+        cpu.Step();
+        cpu.Step();
+
+        Assert.Equal(0xC020, cpu.PC);
+    }
 }

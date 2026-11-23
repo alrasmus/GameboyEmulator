@@ -387,6 +387,9 @@ public class CPU
             case 0x17: // RLA (Rotate A left through carry)
                 RLA();
                 break;
+            case 0x18: // JR s8
+                PC = (ushort)((sbyte)FetchByte() + PC);
+                break;
             case 0x19: // ADD HL, DE
                 ADDHL(DE);
                 break;
@@ -887,6 +890,9 @@ public class CPU
             case 0xC1: // POP BC
                 BC = POP();
                 break;
+            case 0xC3: // JP a16
+                PC = FetchWord();
+                break;
             case 0xC5: // PUSH BC
                 PUSH(BC);
                 break;
@@ -925,6 +931,9 @@ public class CPU
                 break;
             case 0xE6: // AND d8
                 AND(FetchByte());
+                break;
+            case 0xE9: // JP HL
+                PC = HL;
                 break;
             case 0xEA: // LD (a16), A
                 _bus.WriteByte(FetchWord(), A);
