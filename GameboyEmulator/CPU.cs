@@ -327,6 +327,14 @@ public class CPU
             PC = (ushort)(PC + offset);
         }
     }
+    private void JumpAbsoluteConditional(int conditionCode)
+    {
+        ushort address = FetchWord();
+        if (Condition(conditionCode))
+        {
+            PC = address;
+        }
+    }
     public void Step()
     {
         // Fetch next instruction byte and execute it
@@ -921,6 +929,9 @@ public class CPU
             case 0xC1: // POP BC
                 BC = POP();
                 break;
+            case 0xC2: // JP NZ, a16
+                JumpAbsoluteConditional(0);
+                break;
             case 0xC3: // JP a16
                 PC = FetchWord();
                 break;
@@ -933,6 +944,9 @@ public class CPU
             case 0xC7: // RST 0
                 PUSH(PC);
                 PC = 0x00;
+                break;
+            case 0xCA: // JP Z, a16
+                JumpAbsoluteConditional(1);
                 break;
             case 0xCB: // Prefix for extended opcodes, redirects to CB-prefixed instruction handler
                 ExecuteCB();
@@ -947,6 +961,9 @@ public class CPU
             case 0xD1: // POP DE
                 DE = POP();
                 break;
+            case 0xD2: // JP NC, a16
+                JumpAbsoluteConditional(2);
+                break;
             case 0xD5: // PUSH DE
                 PUSH(DE);
                 break;
@@ -956,6 +973,9 @@ public class CPU
             case 0xD7: // RST 2
                 PUSH(PC);
                 PC = 0x10;
+                break;
+            case 0xDA: // JP C, a16
+                JumpAbsoluteConditional(3);
                 break;
             case 0xDE: // SBC d8
                 SBC(FetchByte());
