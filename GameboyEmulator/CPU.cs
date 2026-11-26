@@ -308,6 +308,25 @@ public class CPU
         _bus.WriteByte(address, (byte)(SP & 0xFF)); // write low byte
         _bus.WriteByte((ushort)(address + 1), (byte)(SP >> 8)); // write high byte
     } 
+    private bool Condition(int conditionCode)
+    {
+        return conditionCode switch
+        {
+            0 => !z, // NZ
+            1 => z,  // Z
+            2 => !c, // NC
+            3 => c,  // C
+            _ => throw new ArgumentException($"Invalid condition code: {conditionCode}")
+        };
+    }
+    private void JumpRelativeConditional(int conditionCode)
+    {
+        sbyte offset = (sbyte)FetchByte();
+        if (Condition(conditionCode))
+        {
+            PC = (ushort)(PC + offset);
+        }
+    }
     public void Step()
     {
         // Fetch next instruction byte and execute it
@@ -411,6 +430,9 @@ public class CPU
             case 0x1F: // RRA (Rotate A right through carry)
                 RRA();
                 break;
+            case 0x20: // JR NZ, s8
+                JumpRelativeConditional(0);
+                break;
             case 0x21: // LD HL, d16
                 L = FetchByte();
                 H = FetchByte();
@@ -433,6 +455,9 @@ public class CPU
                 break;
             case 0x27: // DAA (Decimal Adjust Accumulator)
                 DAA();
+                break;
+            case 0x28: // JR Z, s8
+                JumpRelativeConditional(1);
                 break;
             case 0x29: // ADD HL, HL
                 ADDHL(HL);
@@ -458,6 +483,9 @@ public class CPU
                 n = true;
                 h = true;
                 break;
+            case 0x30: // JR NC, s8
+                JumpRelativeConditional(2);
+                break;
             case 0x31: // LD SP, d16
                 SP = (ushort)(FetchByte() | (FetchByte() << 8));
                 break;
@@ -481,6 +509,9 @@ public class CPU
                 c = true;
                 n = false;
                 h = false;
+                break;
+            case 0x38: // JR C, s8
+                JumpRelativeConditional(3);
                 break;
             case 0x39: // ADD HL, SP
                 ADDHL(SP);
