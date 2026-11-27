@@ -345,6 +345,17 @@ public class CPU
             PC = address;
         }
     }
+    private void RET(int conditionCode) // helper method for RET opcodes
+    {
+        if (conditionCode == 4 || conditionCode == 5 || Condition(conditionCode))
+        {
+            PC = POP();
+        }
+        if (conditionCode == 5)
+        {
+            IME = true;
+        }
+    }
     public void Step()
     {
         // Fetch next instruction byte and execute it
@@ -936,6 +947,9 @@ public class CPU
             case 0xBF: // CP A
                 CP(A);
                 break;
+            case 0xC0: // RET NZ
+                RET(0);
+                break;
             case 0xC1: // POP BC
                 BC = POP();
                 break;
@@ -958,8 +972,11 @@ public class CPU
                 PUSH(PC);
                 PC = 0x00;
                 break;
+            case 0xC8: // RET Z
+                RET(1);
+                break;
             case 0xC9: // RET
-                PC = POP();
+                RET(4);
                 break;
             case 0xCA: // JP Z, a16
                 JumpAbsoluteConditional(1);
@@ -980,6 +997,9 @@ public class CPU
                 PUSH(PC);
                 PC = 0x08;
                 break;
+            case 0xD0: // RET NC
+                RET(2);
+                break;
             case 0xD1: // POP DE
                 DE = POP();
                 break;
@@ -999,9 +1019,11 @@ public class CPU
                 PUSH(PC);
                 PC = 0x10;
                 break;
+            case 0xD8: // RET C
+                RET(4);
+                break;
             case 0xD9: // RETI
-                PC = POP();
-                IME = true;
+                RET(5);
                 break;
             case 0xDA: // JP C, a16
                 JumpAbsoluteConditional(3);
