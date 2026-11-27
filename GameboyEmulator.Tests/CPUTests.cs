@@ -1660,4 +1660,35 @@ public class CpuTests
 
         Assert.Equal(0x0000, cpu.PC);
     }
+    [Fact]
+    public void CallA16_ThenRet_ReturnsToInstructionAfterCall()
+    {
+        var (cpu, bus, _) = CreateSystem(new byte[]
+        {
+            0x31, 0x00, 0xD0, // 0xC000: LD SP, 0xD000
+            0xCD, 0x10, 0xC0, // 0xC003: CALL 0xC010
+            0x3E, 0x99,       // 0xC006: LD A, 0x99
+        });
+
+        // Subroutine at 0xC010: LD B, 0x55 ; RET
+        bus.LoadTestBytes(0xC010, new byte[] { 0x06, 0x55, 0xC9 });
+
+        cpu.Step(); // LD SP
+        cpu.Step(); // CALL
+
+        Assert.Equal(0xC010, cpu.PC);
+        Assert.Equal(0xCFFE, cpu.SP);
+        Assert.Equal(0xC0, bus.ReadByte(0xCFFF)); // return address 0xC006, high byte
+        Assert.Equal(0x06, bus.ReadByte(0xCFFE)); // low byte
+
+        cpu.Step(); // LD B, 0x55
+        cpu.Step(); // RET
+
+        Assert.Equal(0xC006, cpu.PC);
+        Assert.Equal(0xD000, cpu.SP);
+
+        cpu.Step(); // LD A, 0x99
+        Assert.Equal(0x55, cpu.B);
+        Assert.Equal(0x99, cpu.A);
+    }
 }

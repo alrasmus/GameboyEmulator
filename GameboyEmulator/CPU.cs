@@ -6,6 +6,7 @@ public class CPU
 {
     private readonly MemoryBus _bus;
     public ushort PC { get; private set; } // Program Counter
+    public bool IME {get; private set; } // Interrupt Master Enable
     public byte A { get; private set; } // Accumulator register
     
     // 8-bit registers B, C, D, E, H, L
@@ -295,20 +296,20 @@ public class CPU
 
         return (ushort)((high << 8) | low);
     }
-    private void PUSH(ushort value)
+    private void PUSH(ushort value) // helper method for PUSH opcodes
     {
         SP--;
         _bus.WriteByte(SP, (byte)(value >> 8)); // write high byte
         SP--;
         _bus.WriteByte(SP, (byte)(value & 0xFF)); // write low byte
     }
-    private void Loada16SP()
+    private void Loada16SP() // helper method for LD (a16), SP opcode
     {
         ushort address = FetchWord();
         _bus.WriteByte(address, (byte)(SP & 0xFF)); // write low byte
         _bus.WriteByte((ushort)(address + 1), (byte)(SP >> 8)); // write high byte
     } 
-    private bool Condition(int conditionCode)
+    private bool Condition(int conditionCode) // helper method to evaluate condition codes for conditional jumps and calls
     {
         return conditionCode switch
         {
@@ -319,7 +320,7 @@ public class CPU
             _ => throw new ArgumentException($"Invalid condition code: {conditionCode}")
         };
     }
-    private void JumpRelativeConditional(int conditionCode)
+    private void JumpRelativeConditional(int conditionCode) // helper method for JR cc, s8 opcodes
     {
         sbyte offset = (sbyte)FetchByte();
         if (Condition(conditionCode))
@@ -327,11 +328,20 @@ public class CPU
             PC = (ushort)(PC + offset);
         }
     }
-    private void JumpAbsoluteConditional(int conditionCode)
+    private void JumpAbsoluteConditional(int conditionCode) // helper method for JP cc, a16 opcodes
     {
         ushort address = FetchWord();
         if (Condition(conditionCode))
         {
+            PC = address;
+        }
+    }
+    private void CALL(int conditionCode) // helper method for CALL cc, a16 opcodes
+    {
+        ushort address = FetchWord();
+        if (conditionCode == 4 || Condition(conditionCode))
+        {
+            PUSH(PC);
             PC = address;
         }
     }
@@ -935,6 +945,9 @@ public class CPU
             case 0xC3: // JP a16
                 PC = FetchWord();
                 break;
+            case 0xC4: // CALL NZ, a16
+                CALL(0);
+                break;
             case 0xC5: // PUSH BC
                 PUSH(BC);
                 break;
@@ -945,11 +958,20 @@ public class CPU
                 PUSH(PC);
                 PC = 0x00;
                 break;
+            case 0xC9: // RET
+                PC = POP();
+                break;
             case 0xCA: // JP Z, a16
                 JumpAbsoluteConditional(1);
                 break;
             case 0xCB: // Prefix for extended opcodes, redirects to CB-prefixed instruction handler
                 ExecuteCB();
+                break;
+            case 0xCC: // CALL Z, a16
+                CALL(1);
+                break;
+            case 0xCD: // CALL a16
+                CALL(4);
                 break;
             case 0xCE: // ADC A, d8
                 ADC(FetchByte());
@@ -964,6 +986,9 @@ public class CPU
             case 0xD2: // JP NC, a16
                 JumpAbsoluteConditional(2);
                 break;
+            case 0xD4: // CALL NC, a16
+                CALL(2);
+                break;
             case 0xD5: // PUSH DE
                 PUSH(DE);
                 break;
@@ -974,8 +999,15 @@ public class CPU
                 PUSH(PC);
                 PC = 0x10;
                 break;
+            case 0xD9: // RETI
+                PC = POP();
+                IME = true;
+                break;
             case 0xDA: // JP C, a16
                 JumpAbsoluteConditional(3);
+                break;
+            case 0xDC: // CALL C, a16
+                CALL(3);
                 break;
             case 0xDE: // SBC d8
                 SBC(FetchByte());
