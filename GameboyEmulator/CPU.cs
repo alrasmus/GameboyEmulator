@@ -7,6 +7,7 @@ public class CPU
     private readonly MemoryBus _bus;
     public ushort PC { get; private set; } // Program Counter
     public bool IME {get; private set; } // Interrupt Master Enable
+    private int _imeDelay; // Delay for enabling IME after EI instruction
     public byte A { get; private set; } // Accumulator register
     
     // 8-bit registers B, C, D, E, H, L
@@ -356,6 +357,17 @@ public class CPU
             IME = true;
         }
     }
+    private ushort ADDSP(sbyte offset) // helper method for ADD SP, s8 opcode
+    {
+        int result = SP + offset;
+
+        z = false;
+        n = false;
+        h = ((SP & 0x0F) + (offset & 0x0F)) > 0x0F;
+        c = ((SP & 0xFF) + (offset & 0xFF)) > 0xFF;
+
+        return (ushort)result;
+    }
     public void Step()
     {
         // Fetch next instruction byte and execute it
@@ -412,6 +424,9 @@ public class CPU
                 break;
             case 0x0F: // RRCA (Rotate A right)
                 RRCA();
+                break;
+            case 0x10: // STOP
+                FetchByte(); // Skip the next byte (0x00)
                 break;
             case 0x11: // LD DE, d16
                 E = FetchByte();
@@ -727,6 +742,9 @@ public class CPU
                 break;
             case 0x75: // LD (HL), L
                 _bus.WriteByte(HL, L);
+                break;
+            case 0x76: // HALT
+                // Stub for now, will implement later
                 break;
             case 0x77: // LD (HL), A
                 _bus.WriteByte(HL, A);
@@ -1057,6 +1075,9 @@ public class CPU
                 PUSH(PC);
                 PC = 0x20;
                 break;
+            case 0xE8: // ADD SP, s8
+                SP = ADDSP((sbyte)FetchByte());
+                break;
             case 0xE9: // JP HL
                 PC = HL;
                 break;
@@ -1079,6 +1100,10 @@ public class CPU
             case 0xF2: // LD A, (C)
                 A = _bus.ReadByte((ushort)(0xFF00 + C));
                 break;
+            case 0xF3: // DI (Disable Interrupts)
+                IME = false;
+                _imeDelay = 0; // Clear any pending IME delay
+                break;
             case 0xF5: // PUSH AF
                 PUSH(AF);
                 break;
@@ -1089,11 +1114,17 @@ public class CPU
                 PUSH(PC);
                 PC = 0x30;
                 break;
+            case 0xF8: // LD HL, SP+r8
+                HL = ADDSP((sbyte)FetchByte());
+                break;
             case 0xF9: // LD SP, HL
                 SP = HL;
                 break;
             case 0xFA: // LD A, (a16)
                 A = _bus.ReadByte(FetchWord());
+                break;
+            case 0xFB: // EI (Enable Interrupts)
+                _imeDelay = 2; // Set IME delay to enable interrupts after the next instruction
                 break;
             case 0xFE: // CP d8
                 CP(FetchByte());
@@ -1104,6 +1135,14 @@ public class CPU
                 break;
             default:
                 throw new NotImplementedException($"Opcode 0x{instruction:X2} not implemented.");
+        }
+        if (_imeDelay > 0)
+        {
+            _imeDelay--;
+            if (_imeDelay == 0)
+            {
+                IME = true; // Enable interrupts after the delay
+            }
         }
     }
     private byte RLC(byte value) // Rotate left circular through carry for CB-prefixed instructions
