@@ -71,10 +71,10 @@ public class CPU
         private set { A = (byte)(value >> 8); F = (byte)value; }
     }
 
-    public CPU(MemoryBus bus)
+    public CPU(MemoryBus bus, ushort startAddress = 0x0100)
     {
         _bus = bus;
-        PC = 0xC000; // Entry point for GB roms
+        PC = startAddress; // Entry point for GB roms
         A = 0; // Initialize accumulator
     }
     public byte FetchByte()
@@ -1124,7 +1124,7 @@ public class CPU
                 A = _bus.ReadByte(FetchWord());
                 break;
             case 0xFB: // EI (Enable Interrupts)
-                _imeDelay = 2; // Set IME delay to enable interrupts after the next instruction
+                _imeDelay = 1; // Set IME delay to enable interrupts after the next instruction
                 break;
             case 0xFE: // CP d8
                 CP(FetchByte());

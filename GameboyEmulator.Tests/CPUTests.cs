@@ -17,7 +17,7 @@ public class CpuTests
 
         // create memory bus and CPU
         var bus = new MemoryBus(cartridge, memory);
-        var cpu = new CPU(bus);
+        var cpu = new CPU(bus, 0xC000);
 
         return (cpu, bus, memory);
     }
@@ -1690,5 +1690,58 @@ public class CpuTests
         cpu.Step(); // LD A, 0x99
         Assert.Equal(0x55, cpu.B);
         Assert.Equal(0x99, cpu.A);
+    }
+    [Fact]
+    public void AddSPBasicTest()
+    {
+        var (cpu, _, _) = CreateSystem(new byte[]
+        {
+            0x31, 0x00, 0xD0, // LD SP, 0xD000
+            0xE8, 0x10        // ADD SP, 0x10
+        });
+
+        cpu.Step(); // LD SP
+        cpu.Step(); // ADD SP
+
+        Assert.Equal(0xD010, cpu.SP);
+        Assert.False(cpu.z);
+        Assert.False(cpu.n);
+        Assert.False(cpu.h);
+        Assert.False(cpu.c);
+    }
+    [Fact]
+    public void LoadHLSPs8BasicTest()
+    {
+        var (cpu, _, _) = CreateSystem(new byte[]
+        {
+            0x31, 0x00, 0xD0, // LD SP, 0xD000
+            0xF8, 0x10        // LD HL, SP + 0x10
+        });
+
+        cpu.Step(); // LD SP
+        cpu.Step(); // LD HL
+
+        Assert.Equal(0xD010, cpu.HL);
+        Assert.False(cpu.z);
+        Assert.False(cpu.n);
+        Assert.False(cpu.h);
+        Assert.False(cpu.c);
+    }
+    [Fact]
+    public void EIDIBasicTest()
+    {
+        var (cpu, _, _) = CreateSystem(new byte[]
+        {
+            0xFB, // EI
+            0xF3  // DI
+        });
+
+        cpu.Step();
+
+        Assert.True(cpu.IME);
+
+        cpu.Step();
+
+        Assert.False(cpu.IME);
     }
 }
