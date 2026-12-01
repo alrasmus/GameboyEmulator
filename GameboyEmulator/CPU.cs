@@ -1038,7 +1038,7 @@ public class CPU
                 PC = 0x10;
                 break;
             case 0xD8: // RET C
-                RET(4);
+                RET(3);
                 break;
             case 0xD9: // RETI
                 RET(5);
