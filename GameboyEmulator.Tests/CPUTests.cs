@@ -17,7 +17,7 @@ public class CpuTests
 
         // create memory bus and CPU
         var bus = new MemoryBus(cartridge, memory);
-        var cpu = new CPU(bus, 0xC000);
+        var cpu = new CPU(bus, 0xC000, false);
 
         return (cpu, bus, memory);
     }

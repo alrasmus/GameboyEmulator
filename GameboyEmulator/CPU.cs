@@ -70,12 +70,32 @@ public class CPU
         get => (ushort)((A << 8) | F);
         private set { A = (byte)(value >> 8); F = (byte)value; }
     }
+    private void InitializeBootState(ushort startAddress)
+    {
+        // Initialize CPU registers to the state after the boot ROM has run
+        PC = startAddress; // Program Counter starts at the specified address after boot
+        SP = 0xFFFE; // Stack Pointer starts at 0xFFFE after boot
+        A = 0x01;    // Accumulator starts at 0x01 after boot
+        F = 0xB0;    // Flag register starts at 0xB0 after boot (Z=1, N=1, H=1, C=0)
+        B = 0x00;    // B register starts at 0x00 after boot
+        C = 0x13;    // C register starts at 0x13 after boot
+        D = 0x00;    // D register starts at 0x00 after boot
+        E = 0xD8;    // E register starts at 0xD8 after boot
+        H = 0x01;    // H register starts at 0x01 after boot
+        L = 0x4D;    // L register starts at 0x4D after boot
+    }
 
-    public CPU(MemoryBus bus, ushort startAddress = 0x0100)
+    public CPU(MemoryBus bus, ushort startAddress = 0x0100, bool useBootState = true)
     {
         _bus = bus;
-        PC = startAddress; // Entry point for GB roms
-        A = 0; // Initialize accumulator
+        if (useBootState)
+        {
+            InitializeBootState(startAddress);
+        }
+        else
+        {
+            PC = startAddress;
+        }
     }
     public byte FetchByte()
     {

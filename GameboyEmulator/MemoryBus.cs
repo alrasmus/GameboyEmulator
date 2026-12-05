@@ -38,6 +38,13 @@ public class MemoryBus
             return; //ROM is read-only
         }
         _memory.WriteByte(address, value);
+
+        if (address == 0xFF02 && value == 0x81)
+        {
+            // Serial port: if 0xFF02 is written with 0x81, output the character in 0xFF01 to the console
+            Console.Write((char)_memory.ReadByte(0xFF01));
+            _memory.WriteByte(0xFF02, 0x00); // Reset the serial control register
+        }
     }
 
     public void LoadTestBytes(ushort startAddress, byte[] bytes)
